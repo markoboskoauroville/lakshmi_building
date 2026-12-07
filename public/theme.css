@@ -90,3 +90,7 @@ footer.foot{margin:48px 0 30px;color:var(--ink3);font-size:14px}
 .chips button[aria-pressed=true],.chip.role.admin,.seg input:checked+span,.afilt button.on,.chip.on{color:#fefefc}
 .steps li{display:block}
 @media (max-width:560px){.fp-big{width:60px;height:60px;top:-70px}.fp-big svg{width:26px;height:26px}}
+.story a{display:flex;flex-direction:column;color:inherit;text-decoration:none;height:100%}
+.story:hover{border-color:var(--sun);box-shadow:0 14px 34px -22px rgba(27,42,40,.5)}
+.tag.ready{border-color:#0d4a42;background:#0d4a42;color:#fefefc}
+.pager{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0}
