@@ -331,6 +331,25 @@ test("the film page: a signed-out request for the film, its subtitles or its pag
   const page = await call(env, "GET", "/film/one/", { cookie }); assert.equal(page.status, 200); assert.ok(page.text.includes("private film page"));
 });
 
+test("two languages: a page is answered in the language of the account, the pill's choice moves the user to the twin page", async () => {
+  const env = await site();
+  for (const p of ["/story/28/", "/hr/story/28/", "/hr/"]) await env.DB.put("site:" + p + "index.html", `<!doctype html><p>page ${p}</p>`, { metadata: { type: "text/html; charset=utf-8" } });
+  const cookie = await login(env, USER);
+  let r = await call(env, "GET", "/story/28/", { cookie }); assert.equal(r.status, 200); assert.ok(r.text.includes("page /story/28/"));
+  r = await call(env, "GET", "/hr/story/28/", { cookie }); assert.equal(r.status, 302); assert.equal(r.headers.get("location"), ORIGIN + "/story/28/");
+  r = await call(env, "POST", "/api/lang", { cookie, body: { lang: "hr" } }); assert.equal(r.status, 200);
+  r = await call(env, "GET", "/hr/story/28/", { cookie }); assert.equal(r.status, 200); assert.ok(r.text.includes("page /hr/story/28/"));
+  r = await call(env, "GET", "/story/28/", { cookie }); assert.equal(r.status, 302); assert.equal(r.headers.get("location"), ORIGIN + "/hr/story/28/");
+  r = await call(env, "GET", "/", { cookie }); assert.equal(r.status, 302); assert.equal(r.headers.get("location"), ORIGIN + "/hr/");
+  r = await call(env, "GET", "/media/a.mp3", { cookie }); assert.notEqual(r.status, 302, "media has no language");
+  // an account without a language: the login page's cookie, else the browser's first language; never an error
+  const users = JSON.parse(await env.DB.get("users")); delete users[OTHER].lang; await env.DB.put("users", JSON.stringify(users));
+  const c2 = await login(env, OTHER);
+  r = await call(env, "GET", "/", { cookie: c2, headers: { "accept-language": "hr-HR,hr;q=0.9,en;q=0.8" } }); assert.equal(r.status, 302); assert.equal(r.headers.get("location"), ORIGIN + "/hr/");
+  r = await call(env, "GET", "/", { cookie: c2, headers: { "accept-language": "en-GB,en;q=0.9,hr;q=0.5" } }); assert.equal(r.status, 200);
+  r = await call(env, "GET", "/", { cookie: c2 + "; lang=hr", headers: { "accept-language": "en-GB" } }); assert.equal(r.status, 302);
+});
+
 test("the articles page: refused without a session in both languages; served with one", async () => {
   const env = await site();
   for (const p of ["/articles/", "/hr/articles/"]) await env.DB.put("site:" + p + "index.html", "<!doctype html><p>private articles</p>", { metadata: { type: "text/html; charset=utf-8" } });

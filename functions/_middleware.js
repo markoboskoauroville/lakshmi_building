@@ -3,7 +3,13 @@
 import { readSession, json, NOSTORE, content, partsBody, countWrites } from "./_lib.js";
 import { mustChangeAllows, writeAllowed } from "./_users.mjs";
 const OPEN = new Set(["/login", "/login.html", "/api/login", "/api/google", "/api/google-return", "/style.css", "/theme.css", "/login.js", "/favicon.svg", "/robots.txt"]);
-const LANGS = new Set(["en"]);   // the languages this site has pages in (an open decision: more later)
+const LANGS = new Set(["en", "hr"]);   // the languages this site has pages in: /x/ (English) and /hr/x/ (Croatian)
+// a user whose account has no language yet: the choice made on the login page (the plain cookie "lang"), else the browser's first language
+const langOf = (request) => {
+  const ck = /(?:^|;\s*)lang=(en|hr)(?:;|$)/.exec(request.headers.get("cookie") || "");
+  if (ck) return ck[1];
+  return /^\s*(hr|bs|sr|sh)\b/i.test(request.headers.get("accept-language") || "") ? "hr" : "en";
+};
 const OPEN_PREFIX = ["/api/export"];   // these check their own secret
 // Content Security Policy: scripts only from this site and Google's sign-in library; no inline script except the exact ones the
 // private pages carry, allowed by their SHA-256 (computed below when such a page is served); no plugins, no framing, no foreign forms.
